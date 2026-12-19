@@ -1,0 +1,56 @@
+.mobile-controls {
+  position: fixed;
+  bottom: 18px;
+  left: 0;
+  right: 0;
+  padding: 0 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 20;
+}
+.mobile-left, .mobile-right {
+  display: flex;
+  gap: 14px;
+  align-items: flex-end;
+  pointer-events: auto;
+}
+.touch-btn {
+  border-radius: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  font-weight: 900;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+}
+.touch-btn:active {
+  transform: scale(0.92);
+  opacity: 0.95;
+}
+.dir-btn {
+  width: 82px;
+  height: 82px;
+  font-size: 2.2rem;
+  border-color: #06b6d4;
+  color: #06b6d4;
+}
+.action-btn {
+  width: 76px;
+  height: 76px;
+  font-size: 0.9rem;
+}
+.brake-btn { border-color: #ef4444; color: #fca5a5; }
+.nitro-btn { border-color: #06b6d4; color: #67e8f9; }
+.gas-btn {
+  width: 82px;
+  height: 98px;
+  font-size: 1rem;
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.25);
+  color: #facc15;
+}
+@media (max-width: 768px) {
+  .hud-bottom { bottom: 132px; }
+}

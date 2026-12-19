@@ -1,0 +1,47 @@
+.hud-top {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  z-index: 10;
+}
+.hud-box {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid #06b6d4;
+  padding: 6px 14px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.hud-bottom {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  z-index: 10;
+  pointer-events: none;
+}
+.speedometer {
+  font-size: 1.4rem;
+  font-weight: 900;
+  color: #facc15;
+  text-shadow: 0 0 10px rgba(0,0,0,0.8);
+}
+.nitro-bar-bg {
+  width: 180px;
+  height: 12px;
+  background: #1e293b;
+  border: 1px solid #06b6d4;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.nitro-bar-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #06b6d4, #facc15);
+  transition: width 0.08s linear;
+}

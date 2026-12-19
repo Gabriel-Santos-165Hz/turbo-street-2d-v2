@@ -1,0 +1,49 @@
+body {
+  background: #070b14;
+  color: #f8fafc;
+}
+.title-neon {
+  font-size: 2.5rem;
+  font-weight: 900;
+  color: #facc15;
+  text-shadow: 0 0 18px rgba(250, 204, 21, 0.55);
+  margin-bottom: 1.5rem;
+  letter-spacing: 2px;
+}
+.title-neon span, .highlight-cyan {
+  color: #06b6d4;
+  text-shadow: 0 0 18px rgba(6, 182, 212, 0.55);
+}
+.card {
+  background: rgba(15, 23, 42, 0.9);
+  border: 2px solid #06b6d4;
+  border-radius: 16px;
+  padding: 1.5rem;
+  width: min(92vw, 420px);
+  box-shadow: 0 0 30px rgba(6, 182, 212, 0.25);
+}
+input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: #fff;
+  font-size: 1rem;
+  margin-bottom: 0.75rem;
+}
+.btn {
+  border: none;
+  border-radius: 10px;
+  padding: 0.8rem 1rem;
+  font-weight: 800;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+.btn:active { transform: scale(0.95); }
+.btn-primary { background: #facc15; color: #090d16; }
+.btn-accent { background: #06b6d4; color: #041016; }
+.btn-secondary { background: #334155; color: #f8fafc; }
+.btn-danger { background: #ef4444; color: #fff; }
+.btn-sm { padding: 0.5rem 1rem; font-size: 0.9rem; margin: 0.5rem 0; }
