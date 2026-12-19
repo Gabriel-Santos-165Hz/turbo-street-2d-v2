@@ -1,88 +1,1248 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Turbo Street 2D</title>
-  <link rel="stylesheet" href="css/base.css" />
-  <link rel="stylesheet" href="css/theme.css" />
-  <link rel="stylesheet" href="css/layout.css" />
-  <link rel="stylesheet" href="css/hud.css" />
-  <link rel="stylesheet" href="css/mobile.css" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Turbo Street 2D</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Orbitron & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+    <!-- Tone.js para efeitos sonoros sintetizados -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Orbitron', 'sans-serif'],
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        neonYellow: '#FACC15',
+                        electricCyan: '#06B6D4',
+                        darkBg: '#070B14',
+                        panelBg: '#0F172A',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        body {
+            background-color: #070B14;
+            color: #F8FAFC;
+            overflow: hidden;
+            touch-action: none;
+        }
+        .neon-text-cyan {
+            text-shadow: 0 0 10px rgba(6, 182, 212, 0.8), 0 0 24px rgba(6, 182, 212, 0.4);
+        }
+        .neon-text-yellow {
+            text-shadow: 0 0 10px rgba(250, 204, 21, 0.8), 0 0 24px rgba(250, 204, 21, 0.4);
+        }
+        .neon-border-cyan {
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.35), inset 0 0 10px rgba(6, 182, 212, 0.15);
+        }
+        .neon-border-yellow {
+            box-shadow: 0 0 15px rgba(250, 204, 21, 0.35), inset 0 0 10px rgba(250, 204, 21, 0.15);
+        }
+        .arcade-btn {
+            transition: transform 0.08s ease, box-shadow 0.15s ease, filter 0.15s ease;
+        }
+        .arcade-btn:active {
+            transform: scale(0.95);
+        }
+        .bg-grid {
+            background-image: 
+                linear-gradient(to right, rgba(6, 182, 212, 0.06) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(6, 182, 212, 0.06) 1px, transparent 1px);
+            background-size: 36px 36px;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
 </head>
-<body>
-  <div id="menu-screen" class="screen active">
-    <h1 class="title-neon">TURBO <span>STREET 2D</span></h1>
-    <div class="card">
-      <input id="player-name" type="text" maxlength="16" placeholder="Seu nome de piloto" value="Piloto" />
-      <div class="btn-group">
-        <button id="btn-bot" class="btn btn-primary">Jogar Contra Bot</button>
-        <button id="btn-create-room" class="btn btn-accent">Criar Sala (ID)</button>
-      </div>
-      <div class="join-box">
-        <input id="room-id-input" type="text" maxlength="11" placeholder="Ex: ABC12345678" />
-        <button id="btn-join-room" class="btn btn-secondary">Entrar na Sala</button>
-      </div>
-      <p id="status-msg" class="status-msg"></p>
-    </div>
-  </div>
+<body class="w-screen h-screen bg-darkBg bg-grid font-sans overflow-hidden relative">
 
-  <div id="lobby-screen" class="screen">
-    <h2>Sala: <span id="lobby-room-id" class="highlight-cyan">---</span></h2>
-    <button id="btn-copy-id" class="btn btn-secondary btn-sm">Copiar ID</button>
-    <ul id="player-list" class="player-list"></ul>
-    <div class="btn-group">
-      <button id="btn-start-race" class="btn btn-primary">Iniciar Corrida</button>
-      <button id="btn-leave-room" class="btn btn-danger">Sair</button>
-    </div>
-  </div>
-
-  <div id="game-screen" class="screen">
-    <canvas id="game-canvas"></canvas>
-
-    <div class="hud-top">
-      <div class="hud-box">Volta: <span id="hud-lap">1/3</span></div>
-      <div class="hud-box">Pos: <span id="hud-pos">1º</span></div>
-      <div class="hud-box">Tempo: <span id="hud-time">00:00</span></div>
+    <!-- Notificação Toast personalizada (sem alert()) -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300">
+        <div id="toastContent" class="px-5 py-2.5 rounded-xl bg-panelBg/95 border border-electricCyan text-electricCyan font-semibold text-sm neon-border-cyan backdrop-blur-md">
+            Mensagem
+        </div>
     </div>
 
-    <div class="hud-bottom">
-      <div class="speedometer"><span id="hud-speed">0</span> km/h</div>
-      <div class="nitro-bar-bg">
-        <div id="hud-nitro" class="nitro-bar-fill"></div>
-      </div>
+    <!-- ==================== TELA 1: MENU PRINCIPAL ==================== -->
+    <div id="screenMenu" class="absolute inset-0 z-30 flex flex-col items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-md flex flex-col gap-5 bg-panelBg/85 backdrop-blur-xl border border-cyan-500/30 rounded-3xl p-6 sm:p-8 neon-border-cyan">
+            
+            <!-- Cabeçalho -->
+            <div class="text-center space-y-1">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-electricCyan text-xs font-semibold tracking-widest uppercase mb-1">
+                    <span class="w-2 h-2 rounded-full bg-electricCyan animate-pulse"></span>
+                    Arcade Top-Down
+                </div>
+                <h1 class="font-display font-black text-3xl sm:text-4xl tracking-wider italic">
+                    <span class="text-neonYellow neon-text-yellow">TURBO</span>
+                    <span class="text-white">STREET</span>
+                    <span class="text-electricCyan neon-text-cyan">2D</span>
+                </h1>
+                <p class="text-slate-400 text-xs sm:text-sm">Corra contra Bots ou crie salas privadas por ID</p>
+            </div>
+
+            <!-- Perfil / Banco de Dados Local -->
+            <div class="bg-darkBg/70 rounded-2xl p-4 border border-slate-700/60 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <label for="playerNameInput" class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Piloto</label>
+                    <div class="flex items-center gap-3 text-xs font-bold">
+                        <span class="text-neonYellow" title="Moedas">🪙 <span id="statCoins">0</span></span>
+                        <span class="text-electricCyan" title="Vitórias">🏆 <span id="statWins">0</span></span>
+                    </div>
+                </div>
+                <input id="playerNameInput" type="text" maxlength="14" placeholder="Seu nome de piloto"
+                    class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 focus:border-electricCyan focus:outline-none text-white font-semibold text-sm transition-colors">
+                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                    <span>Melhor volta: <strong id="statBestLap" class="text-white">--:--.--</strong></span>
+                    <button id="btnOpenHistory" class="text-electricCyan hover:underline font-semibold">Ver histórico</button>
+                </div>
+            </div>
+
+            <!-- Botões Principais -->
+            <div class="grid grid-cols-1 gap-3">
+                <button id="btnQuickBot" class="arcade-btn w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-neonYellow to-amber-400 text-darkBg font-display font-extrabold text-base tracking-wider uppercase neon-border-yellow flex items-center justify-center gap-2">
+                    <span>⚡</span> CORRER CONTRA BOT
+                </button>
+                <div class="grid grid-cols-2 gap-3">
+                    <button id="btnCreateRoom" class="arcade-btn py-3 px-4 rounded-2xl bg-gradient-to-r from-electricCyan to-cyan-400 text-darkBg font-display font-bold text-xs sm:text-sm tracking-wide uppercase neon-border-cyan">
+                        + CRIAR SALA
+                    </button>
+                    <button id="btnToggleJoin" class="arcade-btn py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-cyan-500/40 text-electricCyan font-display font-bold text-xs sm:text-sm tracking-wide uppercase">
+                        ENTRAR COM ID
+                    </button>
+                </div>
+            </div>
+
+            <!-- Área de Entrar em Sala por ID -->
+            <div id="joinRoomBox" class="hidden flex-col gap-2.5 bg-darkBg/80 rounded-2xl p-4 border border-cyan-500/30">
+                <label class="text-xs text-slate-300 font-semibold">ID da Sala (3 letras + 8 números)</label>
+                <div class="flex gap-2">
+                    <input id="joinRoomInput" type="text" maxlength="11" placeholder="Ex: ABC12345678"
+                        class="flex-1 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 focus:border-electricCyan focus:outline-none text-neonYellow font-display tracking-widest text-sm uppercase">
+                    <button id="btnConfirmJoin" class="arcade-btn px-4 py-2.5 rounded-xl bg-electricCyan text-darkBg font-display font-bold text-xs uppercase">
+                        IR
+                    </button>
+                </div>
+            </div>
+
+            <!-- Controles / Dica -->
+            <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+                <span>PC: Setas / WASD + Espaço (Nitro)</span>
+                <button id="btnToggleSound" class="text-slate-300 hover:text-neonYellow font-semibold">🔊 Som: ON</button>
+            </div>
+        </div>
     </div>
 
-    <!-- Controles Mobile Maiores -->
-    <div class="mobile-controls">
-      <div class="mobile-left">
-        <button id="btn-left" class="touch-btn dir-btn" aria-label="Esquerda">◀</button>
-        <button id="btn-right" class="touch-btn dir-btn" aria-label="Direita">▶</button>
-      </div>
-      <div class="mobile-right">
-        <button id="btn-brake" class="touch-btn action-btn brake-btn">FREIO</button>
-        <button id="btn-nitro" class="touch-btn action-btn nitro-btn">NITRO</button>
-        <button id="btn-gas" class="touch-btn gas-btn">ACEL</button>
-      </div>
+    <!-- ==================== TELA 2: LOBBY DA SALA ==================== -->
+    <div id="screenLobby" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-panelBg/90 backdrop-blur-xl border border-cyan-500/40 rounded-3xl p-6 sm:p-7 neon-border-cyan space-y-5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] uppercase tracking-widest text-electricCyan font-bold">Sala Multiplayer</p>
+                    <h2 class="font-display font-black text-xl text-white">LOBBY DA CORRIDA</h2>
+                </div>
+                <button id="btnLeaveLobby" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">
+                    Sair
+                </button>
+            </div>
+
+            <!-- Código da Sala -->
+            <div class="bg-darkBg rounded-2xl p-4 border border-neonYellow/40 flex items-center justify-between gap-3">
+                <div>
+                    <span class="block text-[10px] uppercase tracking-widest text-slate-400">ID da Sala</span>
+                    <span id="lobbyRoomId" class="font-display font-black text-xl sm:text-2xl tracking-widest text-neonYellow neon-text-yellow">ABC12345678</span>
+                </div>
+                <button id="btnCopyRoomId" class="arcade-btn px-3.5 py-2 rounded-xl bg-neonYellow/15 border border-neonYellow text-neonYellow font-bold text-xs uppercase hover:bg-neonYellow/25">
+                    Copiar
+                </button>
+            </div>
+
+            <!-- Lista de Jogadores -->
+            <div class="space-y-2">
+                <div class="flex justify-between text-xs text-slate-400 font-semibold px-1">
+                    <span>Pilotos na Sala (4/4)</span>
+                    <span>Status</span>
+                </div>
+                <div id="lobbyPlayersList" class="space-y-2">
+                    <!-- Preenchido via JS -->
+                </div>
+            </div>
+
+            <!-- Ações do Lobby -->
+            <div class="grid grid-cols-2 gap-3 pt-1">
+                <button id="btnToggleReady" class="arcade-btn py-3 rounded-2xl bg-slate-800 border border-electricCyan text-electricCyan font-display font-bold text-xs uppercase">
+                    ESTOU PRONTO
+                </button>
+                <button id="btnStartLobbyRace" class="arcade-btn py-3 rounded-2xl bg-gradient-to-r from-neonYellow to-amber-400 text-darkBg font-display font-black text-xs uppercase neon-border-yellow">
+                    LARGAR AGORA
+                </button>
+            </div>
+        </div>
     </div>
-  </div>
 
-  <div id="result-screen" class="screen">
-    <h2>Corrida Finalizada!</h2>
-    <ol id="podium-list" class="podium-list"></ol>
-    <button id="btn-back-menu" class="btn btn-primary">Voltar ao Menu</button>
-  </div>
+    <!-- ==================== TELA 3: HISTÓRICO (DB LOCAL) ==================== -->
+    <div id="screenHistory" class="hidden absolute inset-0 z-40 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div class="w-full max-w-md bg-panelBg border border-slate-700 rounded-3xl p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="font-display font-bold text-lg text-electricCyan">HISTÓRICO LOCAL</h2>
+                <button id="btnCloseHistory" class="px-3 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">Fechar</button>
+            </div>
+            <div id="historyList" class="max-h-64 overflow-y-auto space-y-2 pr-1">
+                <!-- Preenchido via JS -->
+            </div>
+            <div class="flex justify-between items-center pt-2 border-t border-slate-800">
+                <span class="text-[11px] text-slate-500">Salvo automaticamente no LocalStorage</span>
+                <button id="btnClearHistory" class="text-xs text-rose-400 hover:underline font-semibold">Limpar dados</button>
+            </div>
+        </div>
+    </div>
 
-  <!-- 10 Arquivos JS -->
-  <script src="js/config.js"></script>
-  <script src="js/state.js"></script>
-  <script src="js/room_id.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/input.js"></script>
-  <script src="js/track.js"></script>
-  <script src="js/car.js"></script>
-  <script src="js/renderer.js"></script>
-  <script src="js/network.js"></script>
-  <script src="js/main.js"></script>
+    <!-- ==================== TELA 4: JOGO (CANVAS + HUD) ==================== -->
+    <div id="screenGame" class="hidden absolute inset-0 z-20">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- HUD Superior -->
+        <div class="pointer-events-none fixed top-0 left-0 right-0 p-3 sm:p-4 flex items-start justify-between gap-2 z-20">
+            <!-- Esquerda: Posição e Voltas -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="bg-panelBg/85 backdrop-blur-md border border-neonYellow/40 rounded-2xl px-3.5 py-2 neon-border-yellow">
+                    <span class="block text-[10px] uppercase tracking-widest text-slate-400 font-bold">Posição</span>
+                    <span class="font-display font-black text-xl sm:text-2xl text-neonYellow"><span id="hudPos">1</span>º</span>
+                    <span class="text-xs text-slate-400">/4</span>
+                </div>
+                <div class="bg-panelBg/85 backdrop-blur-md border border-electricCyan/40 rounded-2xl px-3.5 py-2 neon-border-cyan">
+                    <span class="block text-[10px] uppercase tracking-widest text-slate-400 font-bold">Volta</span>
+                    <span class="font-display font-black text-xl sm:text-2xl text-white"><span id="hudLap">1</span><span class="text-electricCyan text-sm">/3</span></span>
+                </div>
+            </div>
+
+            <!-- Centro: Tempo & Código -->
+            <div class="hidden sm:flex flex-col items-center bg-panelBg/80 backdrop-blur-md border border-slate-700/80 rounded-2xl px-4 py-1.5">
+                <span id="hudTimer" class="font-display font-bold text-lg text-white tracking-wider">00:00.00</span>
+                <span id="hudModeLabel" class="text-[10px] uppercase tracking-widest text-electricCyan font-bold">CONTRA BOT</span>
+            </div>
+
+            <!-- Direita: Minimapa / Sair -->
+            <div class="flex flex-col items-end gap-2">
+                <button id="btnQuitRace" class="pointer-events-auto arcade-btn px-3 py-1.5 rounded-xl bg-panelBg/90 border border-slate-600 text-slate-200 text-xs font-bold hover:border-rose-400 hover:text-rose-300">
+                    ✕ Sair
+                </button>
+                <div class="w-24 h-16 sm:w-32 sm:h-20 bg-panelBg/85 border border-electricCyan/30 rounded-xl p-1 backdrop-blur-md">
+                    <canvas id="minimapCanvas"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Barra de Progresso Mobile -->
+        <div class="pointer-events-none sm:hidden fixed top-16 left-3 right-28 z-20">
+            <div class="text-[11px] font-display text-white mb-0.5"><span id="hudTimerMobile">00:00.00</span></div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="hudProgressBar" class="h-full bg-gradient-to-r from-electricCyan to-neonYellow w-0 transition-all duration-150"></div>
+            </div>
+        </div>
+
+        <!-- HUD Velocímetro e Nitro -->
+        <div class="pointer-events-none fixed bottom-32 sm:bottom-5 left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-5 flex items-center gap-3 bg-panelBg/85 backdrop-blur-md border border-slate-700/80 rounded-2xl px-4 py-2.5 z-20">
+            <div>
+                <span class="block text-[10px] uppercase tracking-widest text-slate-400 font-bold">KM/H</span>
+                <span id="hudSpeed" class="font-display font-black text-2xl text-electricCyan neon-text-cyan tabular-nums">0</span>
+            </div>
+            <div class="w-28 sm:w-36 space-y-1">
+                <div class="flex justify-between text-[10px] font-bold uppercase tracking-wider">
+                    <span class="text-neonYellow">Nitro</span>
+                    <span id="hudNitroText" class="text-slate-300">100%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+                    <div id="hudNitroBar" class="h-full bg-gradient-to-r from-electricCyan to-neonYellow w-full transition-all duration-75"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contagem Regressiva -->
+        <div id="countdownOverlay" class="hidden pointer-events-none fixed inset-0 z-30 flex items-center justify-center">
+            <div id="countdownText" class="font-display font-black text-8xl sm:text-9xl text-neonYellow neon-text-yellow italic animate-bounce">
+                3
+            </div>
+        </div>
+
+        <!-- Controles Touch (Mobile e Tablets) -->
+        <div id="touchControls" class="fixed bottom-4 left-0 right-0 px-3 sm:px-5 flex items-end justify-between z-20 sm:hidden">
+            <!-- Direção -->
+            <div class="flex gap-3.5">
+                <button id="touchLeft" class="w-20 h-20 rounded-2xl bg-panelBg/85 border-2 border-electricCyan/70 text-electricCyan text-4xl font-black active:bg-electricCyan active:text-darkBg backdrop-blur-md flex items-center justify-center shadow-lg">
+                    ◀
+                </button>
+                <button id="touchRight" class="w-20 h-20 rounded-2xl bg-panelBg/85 border-2 border-electricCyan/70 text-electricCyan text-4xl font-black active:bg-electricCyan active:text-darkBg backdrop-blur-md flex items-center justify-center shadow-lg">
+                    ▶
+                </button>
+            </div>
+            <!-- Pedais + Nitro -->
+            <div class="flex gap-3 items-end">
+                <button id="touchBrake" class="w-[76px] h-[76px] rounded-2xl bg-panelBg/85 border-2 border-rose-500/80 text-rose-400 text-sm font-display font-black active:bg-rose-500 active:text-white backdrop-blur-md flex items-center justify-center shadow-lg">
+                    FREIO
+                </button>
+                <button id="touchNitro" class="w-[76px] h-[76px] rounded-2xl bg-neonYellow/20 border-2 border-neonYellow text-neonYellow text-sm font-display font-black active:bg-neonYellow active:text-darkBg backdrop-blur-md flex items-center justify-center shadow-lg">
+                    NITRO
+                </button>
+                <button id="touchGas" class="w-20 h-24 rounded-2xl bg-electricCyan/25 border-2 border-electricCyan text-white text-base font-display font-black active:bg-electricCyan active:text-darkBg backdrop-blur-md flex items-center justify-center shadow-lg">
+                    ACEL
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TELA 5: PÓDIO FINAL ==================== -->
+    <div id="screenPodium" class="hidden absolute inset-0 z-40 flex items-center justify-center p-4 bg-darkBg/85 backdrop-blur-md">
+        <div class="w-full max-w-md bg-panelBg border border-neonYellow/50 rounded-3xl p-6 sm:p-8 neon-border-yellow space-y-5 text-center">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-widest text-electricCyan">Bandeira Quadriculada</p>
+                <h2 id="podiumTitle" class="font-display font-black text-3xl text-neonYellow neon-text-yellow italic mt-1">1º LUGAR!</h2>
+                <p class="text-slate-300 text-sm mt-1">Recompensa: <strong id="podiumReward" class="text-neonYellow">+150 🪙</strong></p>
+            </div>
+
+            <div id="podiumList" class="space-y-2 text-left">
+                <!-- Classificação preenchida via JS -->
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-2">
+                <button id="btnPodiumMenu" class="arcade-btn py-3 rounded-2xl bg-slate-800 border border-slate-600 text-white font-display font-bold text-xs uppercase">
+                    MENU
+                </button>
+                <button id="btnPodiumRematch" class="arcade-btn py-3 rounded-2xl bg-gradient-to-r from-neonYellow to-amber-400 text-darkBg font-display font-black text-xs uppercase neon-border-yellow">
+                    REVANCHE
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =====================================================================
+           BANCO DE DADOS LOCAL (LocalStorage Persistence)
+           ===================================================================== */
+        const DB_KEY = 'turbo_street_2d_db_v1';
+
+        const LocalDB = {
+            data: {
+                playerName: 'Piloto Turbo',
+                coins: 100,
+                wins: 0,
+                bestLapMs: null,
+                history: []
+            },
+            load() {
+                try {
+                    const raw = localStorage.getItem(DB_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        this.data = { ...this.data, ...parsed };
+                    }
+                } catch (e) {
+                    console.warn('Erro ao carregar LocalStorage:', e);
+                }
+            },
+            save() {
+                try {
+                    localStorage.setItem(DB_KEY, JSON.stringify(this.data));
+                } catch (e) {
+                    console.warn('Erro ao salvar LocalStorage:', e);
+                }
+            },
+            recordRace(position, totalTimeMs, bestLapMs, mode, reward) {
+                this.data.coins += reward;
+                if (position === 1) this.data.wins += 1;
+                if (bestLapMs && (!this.data.bestLapMs || bestLapMs < this.data.bestLapMs)) {
+                    this.data.bestLapMs = bestLapMs;
+                }
+                this.data.history.unshift({
+                    date: new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+                    position,
+                    totalTimeMs,
+                    bestLapMs,
+                    mode,
+                    reward
+                });
+                if (this.data.history.length > 15) this.data.history.pop();
+                this.save();
+            },
+            clear() {
+                this.data = { playerName: this.data.playerName, coins: 0, wins: 0, bestLapMs: null, history: [] };
+                this.save();
+            }
+        };
+
+        /* =====================================================================
+           SISTEMA DE ÁUDIO (Tone.js)
+           ===================================================================== */
+        let soundEnabled = true;
+        let audioReady = false;
+        let beepSynth = null;
+
+        async function initAudio() {
+            if (audioReady) return;
+            try {
+                await Tone.start();
+                beepSynth = new Tone.Synth({
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.01, decay: 0.12, sustain: 0.05, release: 0.15 }
+                }).toDestination();
+                audioReady = true;
+            } catch (e) {
+                audioReady = false;
+            }
+        }
+
+        function playTone(note, duration = '8n') {
+            if (!soundEnabled || !audioReady || !beepSynth) return;
+            try { beepSynth.triggerAttackRelease(note, duration); } catch (e) {}
+        }
+
+        /* =====================================================================
+           UTILITÁRIOS
+           ===================================================================== */
+        function formatTime(ms) {
+            if (ms === null || ms === undefined || isNaN(ms)) return '--:--.--';
+            const totalSec = ms / 1000;
+            const mins = Math.floor(totalSec / 60);
+            const secs = Math.floor(totalSec % 60);
+            const cs = Math.floor((ms % 1000) / 10);
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+        }
+
+        // Gerador exato: 3 letras maiúsculas + 8 dígitos (ex: ABC12345678)
+        function generateRoomId() {
+            const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            const digits = '0123456789';
+            let id = '';
+            for (let i = 0; i < 3; i++) id += letters[Math.floor(Math.random() * letters.length)];
+            for (let i = 0; i < 8; i++) id += digits[Math.floor(Math.random() * digits.length)];
+            return id;
+        }
+
+        function isValidRoomId(id) {
+            return /^[A-Z]{3}\d{8}$/.test(id.trim().toUpperCase());
+        }
+
+        let toastTimer = null;
+        function showToast(msg, type = 'cyan') {
+            const toast = document.getElementById('toast');
+            const content = document.getElementById('toastContent');
+            content.textContent = msg;
+            if (type === 'yellow') {
+                content.className = 'px-5 py-2.5 rounded-xl bg-panelBg/95 border border-neonYellow text-neonYellow font-semibold text-sm neon-border-yellow backdrop-blur-md';
+            } else {
+                content.className = 'px-5 py-2.5 rounded-xl bg-panelBg/95 border border-electricCyan text-electricCyan font-semibold text-sm neon-border-cyan backdrop-blur-md';
+            }
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2400);
+        }
+
+        /* =====================================================================
+           GERENCIAMENTO DE TELAS E LOBBY
+           ===================================================================== */
+        const screens = {
+            menu: document.getElementById('screenMenu'),
+            lobby: document.getElementById('screenLobby'),
+            game: document.getElementById('screenGame'),
+            podium: document.getElementById('screenPodium'),
+            history: document.getElementById('screenHistory')
+        };
+
+        function showScreen(name) {
+            Object.values(screens).forEach(el => el.classList.add('hidden'));
+            if (screens[name]) screens[name].classList.remove('hidden');
+        }
+
+        function refreshStatsUI() {
+            document.getElementById('playerNameInput').value = LocalDB.data.playerName;
+            document.getElementById('statCoins').textContent = LocalDB.data.coins;
+            document.getElementById('statWins').textContent = LocalDB.data.wins;
+            document.getElementById('statBestLap').textContent = formatTime(LocalDB.data.bestLapMs);
+        }
+
+        let currentRoom = {
+            id: null,
+            mode: 'BOT', // 'BOT' | 'ROOM'
+            playerReady: false,
+            players: []
+        };
+
+        function renderLobby() {
+            document.getElementById('lobbyRoomId').textContent = currentRoom.id;
+            const list = document.getElementById('lobbyPlayersList');
+            list.innerHTML = '';
+            currentRoom.players.forEach(p => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-darkBg/80 border border-slate-700/70';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-3 h-3 rounded-full" style="background:${p.color}; box-shadow: 0 0 8px ${p.color};"></span>
+                        <span class="font-semibold text-sm text-white">${p.name}${p.isPlayer ? ' <span class="text-[10px] text-electricCyan">(Você)</span>' : ''}</span>
+                    </div>
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${p.ready ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'}">
+                        ${p.ready ? 'PRONTO' : 'AGUARDANDO'}
+                    </span>
+                `;
+                list.appendChild(row);
+            });
+            const btnReady = document.getElementById('btnToggleReady');
+            btnReady.textContent = currentRoom.playerReady ? 'CANCELAR PRONTO' : 'ESTOU PRONTO';
+            btnReady.className = currentRoom.playerReady
+                ? 'arcade-btn py-3 rounded-2xl bg-emerald-500/20 border border-emerald-400 text-emerald-300 font-display font-bold text-xs uppercase'
+                : 'arcade-btn py-3 rounded-2xl bg-slate-800 border border-electricCyan text-electricCyan font-display font-bold text-xs uppercase';
+        }
+
+        function openRoomLobby(roomId) {
+            currentRoom.id = roomId;
+            currentRoom.mode = 'ROOM';
+            currentRoom.playerReady = false;
+            const pName = LocalDB.data.playerName || 'Piloto Turbo';
+            currentRoom.players = [
+                { name: pName, color: '#06B6D4', ready: false, isPlayer: true },
+                { name: 'Vortex_BR', color: '#FACC15', ready: true, isPlayer: false },
+                { name: 'DriftKing', color: '#EC4899', ready: true, isPlayer: false },
+                { name: 'CyberFox', color: '#A855F7', ready: true, isPlayer: false }
+            ];
+            renderLobby();
+            showScreen('lobby');
+        }
+
+        /* =====================================================================
+           MOTOR DO JOGO 2D (CANVAS 60FPS)
+           ===================================================================== */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const miniCanvas = document.getElementById('minimapCanvas');
+        const miniCtx = miniCanvas.getContext('2d');
+
+        // Pista em circuito fechado (coordenadas de mundo)
+        const WORLD_W = 2400;
+        const WORLD_H = 1600;
+        const TRACK_WIDTH = 220;
+        const TOTAL_LAPS = 3;
+
+        // Pontos do circuito principal (forma fluida estilo autódromo)
+        const TRACK_POINTS = [
+            { x: 650,  y: 1250 }, // Reta de largada
+            { x: 1150, y: 1250 },
+            { x: 1650, y: 1250 },
+            { x: 1980, y: 1120 },
+            { x: 2050, y: 800 },
+            { x: 1850, y: 460 },
+            { x: 1450, y: 360 },
+            { x: 1180, y: 600 }, // Chicane central
+            { x: 850,  y: 380 },
+            { x: 460,  y: 440 },
+            { x: 320,  y: 780 },
+            { x: 400,  y: 1120 }
+        ];
+
+        // Gerar segmentos densos para colisão e progresso precisos
+        const TRACK_SAMPLES = [];
+        const SAMPLES_PER_SEG = 14;
+        for (let i = 0; i < TRACK_POINTS.length; i++) {
+            const p0 = TRACK_POINTS[(i - 1 + TRACK_POINTS.length) % TRACK_POINTS.length];
+            const p1 = TRACK_POINTS[i];
+            const p2 = TRACK_POINTS[(i + 1) % TRACK_POINTS.length];
+            const p3 = TRACK_POINTS[(i + 2) % TRACK_POINTS.length];
+            for (let t = 0; t < SAMPLES_PER_SEG; t++) {
+                const s = t / SAMPLES_PER_SEG;
+                // Interpolação Catmull-Rom
+                const s2 = s * s;
+                const s3 = s2 * s;
+                const x = 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * s + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * s2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * s3);
+                const y = 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * s + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * s2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * s3);
+                TRACK_SAMPLES.push({ x, y });
+            }
+        }
+
+        function nearestTrackInfo(x, y) {
+            let bestIdx = 0;
+            let bestDistSq = Infinity;
+            for (let i = 0; i < TRACK_SAMPLES.length; i++) {
+                const dx = x - TRACK_SAMPLES[i].x;
+                const dy = y - TRACK_SAMPLES[i].y;
+                const d2 = dx * dx + dy * dy;
+                if (d2 < bestDistSq) {
+                    bestDistSq = d2;
+                    bestIdx = i;
+                }
+            }
+            return { index: bestIdx, dist: Math.sqrt(bestDistSq), point: TRACK_SAMPLES[bestIdx] };
+        }
+
+        // Entradas de controle (PC + Touch)
+        const keys = {
+            up: false, down: false, left: false, right: false, nitro: false
+        };
+
+        window.addEventListener('keydown', e => {
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+                e.preventDefault();
+            }
+            const k = e.key.toLowerCase();
+            if (k === 'arrowup' || k === 'w') keys.up = true;
+            if (k === 'arrowdown' || k === 's') keys.down = true;
+            if (k === 'arrowleft' || k === 'a') keys.left = true;
+            if (k === 'arrowright' || k === 'd') keys.right = true;
+            if (k === ' ') keys.nitro = true;
+        });
+
+        window.addEventListener('keyup', e => {
+            const k = e.key.toLowerCase();
+            if (k === 'arrowup' || k === 'w') keys.up = false;
+            if (k === 'arrowdown' || k === 's') keys.down = false;
+            if (k === 'arrowleft' || k === 'a') keys.left = false;
+            if (k === 'arrowright' || k === 'd') keys.right = false;
+            if (k === ' ') keys.nitro = false;
+        });
+
+        function bindTouch(id, keyName) {
+            const el = document.getElementById(id);
+            const setVal = v => e => { e.preventDefault(); keys[keyName] = v; };
+            el.addEventListener('touchstart', setVal(true), { passive: false });
+            el.addEventListener('touchend', setVal(false), { passive: false });
+            el.addEventListener('touchcancel', setVal(false), { passive: false });
+            el.addEventListener('mousedown', setVal(true));
+            el.addEventListener('mouseup', setVal(false));
+            el.addEventListener('mouseleave', setVal(false));
+        }
+        bindTouch('touchLeft', 'left');
+        bindTouch('touchRight', 'right');
+        bindTouch('touchGas', 'up');
+        bindTouch('touchBrake', 'down');
+        bindTouch('touchNitro', 'nitro');
+
+        // Estado da corrida
+        let gameState = 'MENU'; // 'MENU' | 'COUNTDOWN' | 'RACING' | 'FINISHED'
+        let raceTimerMs = 0;
+        let lastFrameTime = 0;
+        let racers = [];
+        let particles = [];
+        let camera = { x: 800, y: 1200 };
+        let countdownInterval = null;
+
+        function createRacers() {
+            const pName = LocalDB.data.playerName || 'Piloto Turbo';
+            const baseStart = { x: 650, y: 1250 };
+            const config = currentRoom.mode === 'ROOM'
+                ? currentRoom.players.map((p, idx) => ({
+                    name: p.name,
+                    color: p.color,
+                    isPlayer: p.isPlayer,
+                    aiSpeed: 0.87 + idx * 0.045
+                }))
+                : [
+                    { name: pName, color: '#06B6D4', isPlayer: true, aiSpeed: 1 },
+                    { name: 'Bot Amarelo', color: '#FACC15', isPlayer: false, aiSpeed: 0.94 },
+                    { name: 'Bot Magenta', color: '#EC4899', isPlayer: false, aiSpeed: 0.89 },
+                    { name: 'Bot Roxo', color: '#A855F7', isPlayer: false, aiSpeed: 0.84 }
+                ];
+
+            racers = config.map((c, idx) => {
+                const row = Math.floor(idx / 2);
+                const col = idx % 2;
+                return {
+                    id: idx,
+                    name: c.name,
+                    color: c.color,
+                    isPlayer: c.isPlayer,
+                    x: baseStart.x - row * 58,
+                    y: baseStart.y + (col === 0 ? -36 : 36),
+                    angle: 0,
+                    speed: 0,
+                    nitro: 100,
+                    usingNitro: false,
+                    lap: 1,
+                    trackIdx: 0,
+                    maxTrackIdxInLap: 0,
+                    lapStartTime: 0,
+                    bestLapMs: null,
+                    finished: false,
+                    finishTimeMs: null,
+                    aiSpeed: c.aiSpeed,
+                    aiLaneOffset: (idx - 1.5) * 26
+                };
+            });
+        }
+
+        function startRace() {
+            initAudio();
+            createRacers();
+            particles = [];
+            raceTimerMs = 0;
+            gameState = 'COUNTDOWN';
+            document.getElementById('hudModeLabel').textContent =
+                currentRoom.mode === 'ROOM' ? `SALA: ${currentRoom.id}` : 'CONTRA BOT';
+            showScreen('game');
+            resizeCanvases();
+
+            const overlay = document.getElementById('countdownOverlay');
+            const text = document.getElementById('countdownText');
+            overlay.classList.remove('hidden');
+            let count = 3;
+            text.textContent = count;
+            playTone('C4', '8n');
+
+            clearInterval(countdownInterval);
+            countdownInterval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    text.textContent = count;
+                    playTone('C4', '8n');
+                } else if (count === 0) {
+                    text.textContent = 'VAI!';
+                    text.classList.remove('text-neonYellow');
+                    text.classList.add('text-electricCyan');
+                    playTone('G5', '4n');
+                    gameState = 'RACING';
+                } else {
+                    clearInterval(countdownInterval);
+                    overlay.classList.add('hidden');
+                    text.classList.remove('text-electricCyan');
+                    text.classList.add('text-neonYellow');
+                }
+            }, 850);
+        }
+
+        function spawnParticle(x, y, color, speed = 40, life = 0.35, size = 4) {
+            particles.push({
+                x, y,
+                vx: (Math.random() - 0.5) * speed,
+                vy: (Math.random() - 0.5) * speed,
+                life,
+                maxLife: life,
+                color,
+                size
+            });
+        }
+
+        function updateRacers(dt) {
+            if (gameState !== 'RACING') return;
+            raceTimerMs += dt * 1000;
+
+            racers.forEach(car => {
+                if (car.finished) {
+                    car.speed *= 0.96;
+                    car.x += Math.cos(car.angle) * car.speed * dt;
+                    car.y += Math.sin(car.angle) * car.speed * dt;
+                    return;
+                }
+
+                let throttle = 0;
+                let steer = 0;
+                let wantsNitro = false;
+
+                if (car.isPlayer) {
+                    if (keys.up) throttle = 1;
+                    if (keys.down) throttle = -0.6;
+                    if (keys.left) steer = -1;
+                    if (keys.right) steer = 1;
+                    wantsNitro = keys.nitro && car.nitro > 1;
+                } else {
+                    // IA simples seguindo a pista com variação de faixa
+                    const lookAhead = 6;
+                    const targetIdx = (car.trackIdx + lookAhead) % TRACK_SAMPLES.length;
+                    const tp = TRACK_SAMPLES[targetIdx];
+                    const nextTp = TRACK_SAMPLES[(targetIdx + 2) % TRACK_SAMPLES.length];
+                    const segAngle = Math.atan2(nextTp.y - tp.y, nextTp.x - tp.x);
+                    const tx = tp.x + Math.cos(segAngle + Math.PI / 2) * car.aiLaneOffset;
+                    const ty = tp.y + Math.sin(segAngle + Math.PI / 2) * car.aiLaneOffset;
+                    const desiredAngle = Math.atan2(ty - car.y, tx - car.x);
+                    let diff = desiredAngle - car.angle;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    steer = Math.max(-1, Math.min(1, diff * 3.2));
+                    throttle = Math.abs(diff) > 0.7 ? 0.65 : 1;
+                    wantsNitro = Math.abs(diff) < 0.15 && car.nitro > 45;
+                }
+
+                const maxSpeedBase = car.isPlayer ? 490 : 490 * car.aiSpeed;
+                const accel = 380;
+                car.usingNitro = wantsNitro && throttle > 0;
+                const maxSpeed = car.usingNitro ? maxSpeedBase * 1.38 : maxSpeedBase;
+
+                if (car.usingNitro) {
+                    car.nitro = Math.max(0, car.nitro - 38 * dt);
+                } else {
+                    car.nitro = Math.min(100, car.nitro + 12 * dt);
+                }
+
+                if (throttle > 0) {
+                    car.speed += accel * (car.usingNitro ? 1.8 : 1) * throttle * dt;
+                } else if (throttle < 0) {
+                    car.speed += accel * 1.4 * throttle * dt;
+                } else {
+                    car.speed *= Math.pow(0.28, dt);
+                }
+
+                car.speed = Math.max(-160, Math.min(maxSpeed, car.speed));
+
+                const turnRate = (2.85 * Math.min(1, Math.abs(car.speed) / 140)) * (car.speed >= 0 ? 1 : -1);
+                car.angle += steer * turnRate * dt;
+
+                car.x += Math.cos(car.angle) * car.speed * dt;
+                car.y += Math.sin(car.angle) * car.speed * dt;
+
+                // Partículas de nitro / drift
+                const rearX = car.x - Math.cos(car.angle) * 20;
+                const rearY = car.y - Math.sin(car.angle) * 20;
+                if (car.usingNitro) {
+                    spawnParticle(rearX, rearY, '#06B6D4', 60, 0.25, 5);
+                    spawnParticle(rearX, rearY, '#FACC15', 40, 0.2, 3.5);
+                } else if (Math.abs(steer) > 0.7 && Math.abs(car.speed) > 280) {
+                    spawnParticle(rearX, rearY, 'rgba(148,163,184,0.6)', 30, 0.35, 3);
+                }
+
+                // Colisão com as bordas da pista
+                const info = nearestTrackInfo(car.x, car.y);
+                const maxOffset = TRACK_WIDTH * 0.52;
+                if (info.dist > maxOffset) {
+                    const dx = car.x - info.point.x;
+                    const dy = car.y - info.point.y;
+                    const nx = dx / info.dist;
+                    const ny = dy / info.dist;
+                    car.x = info.point.x + nx * maxOffset;
+                    car.y = info.point.y + ny * maxOffset;
+                    car.speed *= 0.9;
+                }
+
+                // Controle de voltas / checkpoints
+                const prevIdx = car.trackIdx;
+                car.trackIdx = info.index;
+                if (car.trackIdx > car.maxTrackIdxInLap && car.trackIdx - car.maxTrackIdxInLap < 35) {
+                    car.maxTrackIdxInLap = car.trackIdx;
+                }
+
+                // Cruzou a linha de chegada após passar por pelo menos 75% da pista
+                if (prevIdx > TRACK_SAMPLES.length * 0.85 && car.trackIdx < TRACK_SAMPLES.length * 0.15 && car.maxTrackIdxInLap > TRACK_SAMPLES.length * 0.75) {
+                    const lapDuration = raceTimerMs - car.lapStartTime;
+                    if (!car.bestLapMs || lapDuration < car.bestLapMs) {
+                        car.bestLapMs = lapDuration;
+                    }
+                    car.lapStartTime = raceTimerMs;
+                    car.maxTrackIdxInLap = 0;
+
+                    if (car.lap >= TOTAL_LAPS) {
+                        car.finished = true;
+                        car.finishTimeMs = raceTimerMs;
+                        if (car.isPlayer) {
+                            finishRace();
+                        }
+                    } else {
+                        car.lap += 1;
+                        if (car.isPlayer) {
+                            playTone('E5', '16n');
+                            showToast(`Volta ${car.lap}/${TOTAL_LAPS}!`, 'yellow');
+                        }
+                    }
+                }
+            });
+
+            // Atualizar partículas
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+        }
+
+        function getSortedRacers() {
+            return [...racers].sort((a, b) => {
+                if (a.finished && b.finished) return a.finishTimeMs - b.finishTimeMs;
+                if (a.finished) return -1;
+                if (b.finished) return 1;
+                const scoreA = a.lap * 10000 + a.maxTrackIdxInLap;
+                const scoreB = b.lap * 10000 + b.maxTrackIdxInLap;
+                return scoreB - scoreA;
+            });
+        }
+
+        function finishRace() {
+            gameState = 'FINISHED';
+            const sorted = getSortedRacers();
+            const playerPos = sorted.findIndex(r => r.isPlayer) + 1;
+            const player = racers.find(r => r.isPlayer);
+            const rewards = [150, 100, 60, 30];
+            const reward = rewards[playerPos - 1] || 20;
+
+            LocalDB.recordRace(playerPos, player.finishTimeMs || raceTimerMs, player.bestLapMs, currentRoom.mode === 'ROOM' ? `Sala ${currentRoom.id}` : 'Contra Bot', reward);
+            refreshStatsUI();
+
+            document.getElementById('podiumTitle').textContent = `${playerPos}º LUGAR!`;
+            document.getElementById('podiumReward').textContent = `+${reward} 🪙`;
+
+            const list = document.getElementById('podiumList');
+            list.innerHTML = '';
+            sorted.forEach((r, idx) => {
+                const row = document.createElement('div');
+                row.className = `flex items-center justify-between px-4 py-2.5 rounded-xl border ${r.isPlayer ? 'bg-cyan-500/15 border-electricCyan' : 'bg-darkBg/80 border-slate-700'}`;
+                row.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="font-display font-black text-base ${idx === 0 ? 'text-neonYellow' : 'text-slate-300'}">${idx + 1}º</span>
+                        <span class="w-3 h-3 rounded-full" style="background:${r.color};"></span>
+                        <span class="font-semibold text-sm text-white">${r.name}</span>
+                    </div>
+                    <span class="font-display text-xs text-slate-300">${r.finished ? formatTime(r.finishTimeMs) : `Volta ${r.lap}`}</span>
+                `;
+                list.appendChild(row);
+            });
+
+            playTone('G5', '4n');
+            setTimeout(() => showScreen('podium'), 400);
+        }
+
+        function drawTrack() {
+            // Fundo
+            ctx.fillStyle = '#070B14';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const player = racers.find(r => r.isPlayer) || racers[0];
+            if (player) {
+                camera.x += (player.x - camera.x) * 0.1;
+                camera.y += (player.y - camera.y) * 0.1;
+            }
+
+            ctx.save();
+            ctx.translate(canvas.width / 2 - camera.x, canvas.height / 2 - camera.y);
+
+            // Grade sutil no mapa
+            ctx.strokeStyle = 'rgba(6, 182, 212, 0.05)';
+            ctx.lineWidth = 1;
+            for (let gx = 0; gx <= WORLD_W; gx += 120) {
+                ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, WORLD_H); ctx.stroke();
+            }
+            for (let gy = 0; gy <= WORLD_H; gy += 120) {
+                ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(WORLD_W, gy); ctx.stroke();
+            }
+
+            const tracePath = () => {
+                ctx.beginPath();
+                TRACK_SAMPLES.forEach((p, i) => {
+                    if (i === 0) ctx.moveTo(p.x, p.y);
+                    else ctx.lineTo(p.x, p.y);
+                });
+                ctx.closePath();
+            };
+
+            // Brilho externo neon ciano
+            tracePath();
+            ctx.strokeStyle = 'rgba(6, 182, 212, 0.25)';
+            ctx.lineWidth = TRACK_WIDTH + 34;
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+
+            // Borda externa
+            tracePath();
+            ctx.strokeStyle = '#06B6D4';
+            ctx.lineWidth = TRACK_WIDTH + 12;
+            ctx.stroke();
+
+            // Asfalto escuro
+            tracePath();
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = TRACK_WIDTH;
+            ctx.stroke();
+
+            // Linha central tracejada amarela neon
+            tracePath();
+            ctx.setLineDash([24, 24]);
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Linha de largada quadriculada
+            const start = TRACK_SAMPLES[0];
+            ctx.save();
+            ctx.translate(start.x, start.y);
+            const squareSize = 18;
+            const rows = Math.floor(TRACK_WIDTH / squareSize);
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < 2; c++) {
+                    ctx.fillStyle = (r + c) % 2 === 0 ? '#F8FAFC' : '#0F172A';
+                    ctx.fillRect(-squareSize + c * squareSize, -TRACK_WIDTH / 2 + r * squareSize, squareSize, squareSize);
+                }
+            }
+            ctx.restore();
+
+            // Partículas
+            particles.forEach(p => {
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            // Carros
+            racers.forEach(car => {
+                ctx.save();
+                ctx.translate(car.x, car.y);
+                ctx.rotate(car.angle);
+
+                // Sombra / Glow
+                ctx.shadowColor = car.color;
+                ctx.shadowBlur = car.isPlayer ? 18 : 10;
+
+                // Corpo do carro
+                ctx.fillStyle = car.color;
+                ctx.beginPath();
+                ctx.roundRect(-22, -12, 44, 24, 7);
+                ctx.fill();
+
+                ctx.shadowBlur = 0;
+
+                // Para-brisa
+                ctx.fillStyle = '#070B14';
+                ctx.beginPath();
+                ctx.roundRect(-4, -9, 14, 18, 4);
+                ctx.fill();
+
+                // Faróis neon
+                ctx.fillStyle = '#FEF08A';
+                ctx.fillRect(19, -9, 4, 5);
+                ctx.fillRect(19, 4, 4, 5);
+
+                // Faixa esportiva
+                ctx.fillStyle = 'rgba(255,255,255,0.45)';
+                ctx.fillRect(-18, -2, 13, 4);
+
+                ctx.restore();
+
+                // Nome acima do carro
+                ctx.font = '600 11px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = car.isPlayer ? '#FACC15' : '#E2E8F0';
+                ctx.fillText(car.name, car.x, car.y - 22);
+            });
+
+            ctx.restore();
+        }
+
+        function drawMinimap() {
+            const mw = miniCanvas.width;
+            const mh = miniCanvas.height;
+            miniCtx.clearRect(0, 0, mw, mh);
+
+            const scaleX = mw / WORLD_W;
+            const scaleY = mh / WORLD_H;
+
+            miniCtx.strokeStyle = 'rgba(6, 182, 212, 0.7)';
+            miniCtx.lineWidth = 4;
+            miniCtx.beginPath();
+            TRACK_SAMPLES.forEach((p, i) => {
+                const x = p.x * scaleX;
+                const y = p.y * scaleY;
+                if (i === 0) miniCtx.moveTo(x, y);
+                else miniCtx.lineTo(x, y);
+            });
+            miniCtx.closePath();
+            miniCtx.stroke();
+
+            racers.forEach(r => {
+                miniCtx.fillStyle = r.isPlayer ? '#FACC15' : r.color;
+                miniCtx.beginPath();
+                miniCtx.arc(r.x * scaleX, r.y * scaleY, r.isPlayer ? 4 : 2.8, 0, Math.PI * 2);
+                miniCtx.fill();
+            });
+        }
+
+        function updateHUD() {
+            const player = racers.find(r => r.isPlayer);
+            if (!player) return;
+            const sorted = getSortedRacers();
+            const pos = sorted.findIndex(r => r.isPlayer) + 1;
+
+            document.getElementById('hudPos').textContent = pos;
+            document.getElementById('hudLap').textContent = player.lap;
+            document.getElementById('hudSpeed').textContent = Math.round(Math.abs(player.speed) * 0.45);
+            document.getElementById('hudNitroBar').style.width = `${player.nitro}%`;
+            document.getElementById('hudNitroText').textContent = `${Math.round(player.nitro)}%`;
+
+            const tStr = formatTime(raceTimerMs);
+            document.getElementById('hudTimer').textContent = tStr;
+            document.getElementById('hudTimerMobile').textContent = tStr;
+
+            const pct = Math.min(100, ((player.lap - 1) + player.maxTrackIdxInLap / TRACK_SAMPLES.length) / TOTAL_LAPS * 100);
+            document.getElementById('hudProgressBar').style.width = `${pct}%`;
+        }
+
+        function gameLoop(now) {
+            if (!lastFrameTime) lastFrameTime = now;
+            const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+
+            if (gameState === 'RACING' || gameState === 'COUNTDOWN' || gameState === 'FINISHED') {
+                updateRacers(dt);
+                drawTrack();
+                drawMinimap();
+                updateHUD();
+            }
+            requestAnimationFrame(gameLoop);
+        }
+
+        function resizeCanvases() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            const mRect = miniCanvas.parentElement.getBoundingClientRect();
+            miniCanvas.width = Math.max(80, Math.floor(mRect.width - 8));
+            miniCanvas.height = Math.max(50, Math.floor(mRect.height - 8));
+        }
+
+        window.addEventListener('resize', resizeCanvases);
+
+        /* =====================================================================
+           EVENTOS DE UI
+           ===================================================================== */
+        document.getElementById('playerNameInput').addEventListener('input', e => {
+            LocalDB.data.playerName = e.target.value.trim() || 'Piloto Turbo';
+            LocalDB.save();
+        });
+
+        document.getElementById('btnQuickBot').addEventListener('click', () => {
+            currentRoom.mode = 'BOT';
+            startRace();
+        });
+
+        document.getElementById('btnCreateRoom').addEventListener('click', () => {
+            const newId = generateRoomId();
+            showToast(`Sala criada: ${newId}`, 'yellow');
+            openRoomLobby(newId);
+        });
+
+        document.getElementById('btnToggleJoin').addEventListener('click', () => {
+            const box = document.getElementById('joinRoomBox');
+            box.classList.toggle('hidden');
+            box.classList.toggle('flex');
+        });
+
+        document.getElementById('btnConfirmJoin').addEventListener('click', () => {
+            const val = document.getElementById('joinRoomInput').value.trim().toUpperCase();
+            if (!isValidRoomId(val)) {
+                showToast('ID inválido! Use 3 letras + 8 números (ex: ABC12345678)', 'yellow');
+                return;
+            }
+            showToast(`Entrando na sala ${val}...`);
+            openRoomLobby(val);
+        });
+
+        document.getElementById('btnCopyRoomId').addEventListener('click', () => {
+            const temp = document.createElement('textarea');
+            temp.value = currentRoom.id;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('ID copiado para a área de transferência!', 'yellow');
+        });
+
+        document.getElementById('btnToggleReady').addEventListener('click', () => {
+            currentRoom.playerReady = !currentRoom.playerReady;
+            const p = currentRoom.players.find(x => x.isPlayer);
+            if (p) p.ready = currentRoom.playerReady;
+            renderLobby();
+        });
+
+        document.getElementById('btnStartLobbyRace').addEventListener('click', () => {
+            startRace();
+        });
+
+        document.getElementById('btnLeaveLobby').addEventListener('click', () => {
+            showScreen('menu');
+        });
+
+        document.getElementById('btnQuitRace').addEventListener('click', () => {
+            clearInterval(countdownInterval);
+            gameState = 'MENU';
+            showScreen('menu');
+        });
+
+        document.getElementById('btnPodiumMenu').addEventListener('click', () => {
+            gameState = 'MENU';
+            showScreen('menu');
+        });
+
+        document.getElementById('btnPodiumRematch').addEventListener('click', () => {
+            startRace();
+        });
+
+        document.getElementById('btnToggleSound').addEventListener('click', e => {
+            soundEnabled = !soundEnabled;
+            e.target.textContent = soundEnabled ? '🔊 Som: ON' : '🔇 Som: OFF';
+        });
+
+        // Histórico
+        document.getElementById('btnOpenHistory').addEventListener('click', () => {
+            const list = document.getElementById('historyList');
+            list.innerHTML = '';
+            if (LocalDB.data.history.length === 0) {
+                list.innerHTML = '<p class="text-slate-500 text-sm text-center py-6">Nenhuma corrida registrada ainda.</p>';
+            } else {
+                LocalDB.data.history.forEach(item => {
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between p-3 rounded-xl bg-darkBg/80 border border-slate-800 text-xs';
+                    row.innerHTML = `
+                        <div>
+                            <div class="font-bold text-white">${item.position}º lugar · <span class="text-electricCyan">${item.mode}</span></div>
+                            <div class="text-slate-500">${item.date}</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-display text-slate-200">${formatTime(item.totalTimeMs)}</div>
+                            <div class="text-neonYellow font-bold">+${item.reward} 🪙</div>
+                        </div>
+                    `;
+                    list.appendChild(row);
+                });
+            }
+            screens.history.classList.remove('hidden');
+        });
+
+        document.getElementById('btnCloseHistory').addEventListener('click', () => {
+            screens.history.classList.add('hidden');
+        });
+
+        document.getElementById('btnClearHistory').addEventListener('click', () => {
+            LocalDB.clear();
+            refreshStatsUI();
+            screens.history.classList.add('hidden');
+            showToast('Dados locais limpos com sucesso.');
+        });
+
+        // Inicialização
+        window.onload = function () {
+            LocalDB.load();
+            refreshStatsUI();
+            resizeCanvases();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
 </body>
 </html>
