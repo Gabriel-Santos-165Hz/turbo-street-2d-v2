@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Turbo Street 2D</title>
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/hud.css" />
+  <link rel="stylesheet" href="css/mobile.css" />
+</head>
+<body>
+  <div id="menu-screen" class="screen active">
+    <h1 class="title-neon">TURBO <span>STREET 2D</span></h1>
+    <div class="card">
+      <input id="player-name" type="text" maxlength="16" placeholder="Seu nome de piloto" value="Piloto" />
+      <div class="btn-group">
+        <button id="btn-bot" class="btn btn-primary">Jogar Contra Bot</button>
+        <button id="btn-create-room" class="btn btn-accent">Criar Sala (ID)</button>
+      </div>
+      <div class="join-box">
+        <input id="room-id-input" type="text" maxlength="11" placeholder="Ex: ABC12345678" />
+        <button id="btn-join-room" class="btn btn-secondary">Entrar na Sala</button>
+      </div>
+      <p id="status-msg" class="status-msg"></p>
+    </div>
+  </div>
+
+  <div id="lobby-screen" class="screen">
+    <h2>Sala: <span id="lobby-room-id" class="highlight-cyan">---</span></h2>
+    <button id="btn-copy-id" class="btn btn-secondary btn-sm">Copiar ID</button>
+    <ul id="player-list" class="player-list"></ul>
+    <div class="btn-group">
+      <button id="btn-start-race" class="btn btn-primary">Iniciar Corrida</button>
+      <button id="btn-leave-room" class="btn btn-danger">Sair</button>
+    </div>
+  </div>
+
+  <div id="game-screen" class="screen">
+    <canvas id="game-canvas"></canvas>
+
+    <div class="hud-top">
+      <div class="hud-box">Volta: <span id="hud-lap">1/3</span></div>
+      <div class="hud-box">Pos: <span id="hud-pos">1º</span></div>
+      <div class="hud-box">Tempo: <span id="hud-time">00:00</span></div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="speedometer"><span id="hud-speed">0</span> km/h</div>
+      <div class="nitro-bar-bg">
+        <div id="hud-nitro" class="nitro-bar-fill"></div>
+      </div>
+    </div>
+
+    <!-- Controles Mobile Maiores -->
+    <div class="mobile-controls">
+      <div class="mobile-left">
+        <button id="btn-left" class="touch-btn dir-btn" aria-label="Esquerda">◀</button>
+        <button id="btn-right" class="touch-btn dir-btn" aria-label="Direita">▶</button>
+      </div>
+      <div class="mobile-right">
+        <button id="btn-brake" class="touch-btn action-btn brake-btn">FREIO</button>
+        <button id="btn-nitro" class="touch-btn action-btn nitro-btn">NITRO</button>
+        <button id="btn-gas" class="touch-btn gas-btn">ACEL</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="result-screen" class="screen">
+    <h2>Corrida Finalizada!</h2>
+    <ol id="podium-list" class="podium-list"></ol>
+    <button id="btn-back-menu" class="btn btn-primary">Voltar ao Menu</button>
+  </div>
+
+  <!-- 10 Arquivos JS -->
+  <script src="js/config.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/room_id.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/track.js"></script>
+  <script src="js/car.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/network.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
